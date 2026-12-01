@@ -1,0 +1,4 @@
+# Nothing generated lives here; FFlags.json is the artifact and is tracked.
+*.tmp
+*.bak
+.DS_Store
