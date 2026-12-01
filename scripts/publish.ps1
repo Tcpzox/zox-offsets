@@ -55,9 +55,10 @@ $rawUrl = "https://raw.githubusercontent.com/$RemoteSlug/main/FFlags.json"
 $repoUrl = "https://github.com/$RemoteSlug.git"
 
 function Invoke-Git {
-    param([Parameter(ValueFromRemainingArguments)] [string[]] $Arguments)
-    & git @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "git $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
+    # $args, not a declared parameter: git's own switches (-A, -m, -u) are not
+    # PowerShell parameter names, and a declared [string[]] would try to bind them.
+    & git @args
+    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed (exit $LASTEXITCODE)" }
 }
 
 # ----------------------------------------------------------------- 1. build
