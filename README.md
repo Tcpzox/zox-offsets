@@ -33,6 +33,32 @@ push worked.
 
 ---
 
+## Finding and checking offsets yourself
+
+```pwsh
+# read-only, needs an elevated shell (reading another process's memory does)
+pwsh scripts/find.ps1 -Names                    # write names.json: this build's flag names
+pwsh scripts/find.ps1 -Table .\FFlags.json      # verify a table against the live client
+```
+
+`-Names` locates the packed flag-name block in the running client's memory and
+writes every name in it. `-Table` reads every `name → offset` in a candidate
+table and classifies what is actually there (bool / int / number / string /
+unknown / unreadable), then writes `FFlags.verified.json` with only the entries
+that hold up. Publish that with `-Table`.
+
+A table for the *right* build classifies almost completely — the one in this
+repo scored 16,995 of 17,092 on the client it was built for. A table for another
+build scores far lower, which is exactly the signal you want before publishing.
+
+**What these scripts cannot do:** invent offsets. The name block is findable by
+string, but the map holding each flag's live value is reached through engine
+struct offsets (the `FFlagList` / `FlagToValue` / `ValueGetSet` numbers a dumper
+publishes), and those come from disassembly. So the honest pipeline is: get a
+name → offset list from somewhere (your own table, a public dump, or offsets you
+have verified by hand), verify it here against the client you are on, publish
+what survives.
+
 ## Where a table comes from
 
 | Source | Command |
@@ -100,9 +126,11 @@ of flags you verified yourself is a valid release, not an incomplete one.
 ## Repo layout
 
 ```
-FFlags.json            the table (what Zox fetches)
-scripts/build.ps1      dump → FFlags.json
-scripts/publish.ps1    build + commit + push + verify the served file
+FFlags.json                  the table (what Zox fetches)
+names.json                   this build's flag names, from find.ps1 -Names
+scripts/build.ps1            dump → FFlags.json
+scripts/find.ps1             locate names in memory / verify a table against the client
+scripts/publish.ps1          build + commit + push + verify the served file
 ```
 
 Scripts need PowerShell 7 (`pwsh`), not `powershell.exe`.

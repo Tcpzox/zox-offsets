@@ -41,6 +41,7 @@ param(
     [string] $Source,
     [string] $Version,
     [switch] $Merge,
+    [string] $Table,
     [string] $Message,
     [switch] $NoPush,
     [string] $RemoteSlug = 'Tcpzox/zox-offsets'
@@ -50,7 +51,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$tablePath = Join-Path $repoRoot 'FFlags.json'
+$tablePath = if ($Table) { $Table } else { Join-Path $repoRoot 'FFlags.json' }
 $rawUrl = "https://raw.githubusercontent.com/$RemoteSlug/main/FFlags.json"
 $repoUrl = "https://github.com/$RemoteSlug.git"
 
@@ -72,7 +73,7 @@ if ($Source) {
 }
 
 if (-not (Test-Path -LiteralPath $tablePath)) {
-    throw "no FFlags.json yet — run: pwsh scripts/build.ps1 -Source <dump>"
+    throw "no $tablePath yet — run: pwsh scripts/build.ps1 -Source <dump>"
 }
 
 $document = Get-Content -LiteralPath $tablePath -Raw | ConvertFrom-Json -AsHashtable
