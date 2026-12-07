@@ -42,6 +42,9 @@ internal static class MemoryProbe
     [DllImport("kernel32")]
     private static extern bool CloseHandle(IntPtr handle);
 
+    [DllImport("kernel32", SetLastError = true)]
+    private static extern bool IsWow64Process(IntPtr process, out bool isWow64);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryBasicInformation
     {
@@ -70,12 +73,13 @@ internal static class MemoryProbe
         Console.WriteLine($"{processName} pid {process.Id}");
 
         ulong moduleSize;
+        ulong moduleBase = 0;
         try
         {
             using var module = process.MainModule!;
             moduleSize = (ulong)module.ModuleMemorySize;
-            Console.WriteLine($"module base 0x{module.BaseAddress.ToInt64():x}, " +
-                              $"size 0x{moduleSize:x}");
+            moduleBase = (ulong)module.BaseAddress.ToInt64();
+            Console.WriteLine($"module base 0x{moduleBase:x}, size 0x{moduleSize:x}");
         }
         catch (Win32Exception)
         {
@@ -95,11 +99,28 @@ internal static class MemoryProbe
 
         try
         {
+            // A 32-bit client keeps pointers in 4 bytes. Reading an 8-byte "pointer"
+            // out of a 32-bit node can never match a name address, which is why the
+            // first run found almost nothing: every pointer read here is the width
+            // the process actually uses.
+            int pointerWidth = IsWow64Process(handle, out bool is32BitOn64) && is32BitOn64 ? 4 : 8;
+            if (pointerWidth == 8 && moduleBase > 0 && moduleBase + moduleSize is > 0 and < 0x1_0000_0000)
+                pointerWidth = 4;
+            Console.WriteLine($"pointer width: {pointerWidth} bytes");
+
             var regions = ReadableRegions(handle);
             Console.WriteLine($"readable regions: {regions.Count} " +
                               $"({regions.Sum(r => (double)r.Size) / (1024 * 1024):F0} MB)");
 
-            var names = FindNames(handle, regions);
+            // The registry stores the BARE name ("Voxel", not "FFlagVoxel"), so the
+            // known dump's keys are the needles; prefix matching alone only ever
+            // finds the engine's own prefixed variables.
+            var known = knownPath is null ? null : Program.LoadKnownTable(knownPath);
+            var needles = known is null
+                ? null
+                : new HashSet<string>(known.Keys, StringComparer.Ordinal);
+
+            var names = FindNames(handle, regions, needles);
             Console.WriteLine($"flag-like names in memory: {names.Count}");
             if (names.Count == 0)
             {
@@ -107,7 +128,6 @@ internal static class MemoryProbe
                 return 0;
             }
 
-            var known = knownPath is null ? null : Program.LoadKnownTable(knownPath);
             if (known is not null)
             {
                 Console.WriteLine($"known dump: {known.Count} entries");
@@ -145,8 +165,9 @@ internal static class MemoryProbe
                 : new HashSet<string>(names.Values.Where(n => Program.TryKnown(known, n, out _)),
                     StringComparer.Ordinal);
 
-            var votes = VoteOnLayout(handle, regions, names, moduleSize, confirmable);
-            Report(votes, known);
+            var votes = VoteOnLayout(handle, regions, names, moduleSize, confirmable,
+                pointerWidth);
+            Report(votes, known, moduleBase);
             return 0;
         }
         finally
@@ -227,7 +248,8 @@ internal static class MemoryProbe
 
     // --------------------------------------------------------------- names
 
-    private static Dictionary<ulong, string> FindNames(IntPtr handle, List<Region> regions)
+    private static Dictionary<ulong, string> FindNames(IntPtr handle, List<Region> regions,
+        HashSet<string>? needles)
     {
         var found = new Dictionary<ulong, string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -249,12 +271,12 @@ internal static class MemoryProbe
                     i++;
 
                 int nameLength = i - start;
-                if (nameLength is >= 8 and <= 96 &&
-                    i < length && buffer[i] == 0 &&
-                    HasFlagPrefix(buffer, start, nameLength))
+                if (nameLength is >= 4 and <= 96 && i < length && buffer[i] == 0)
                 {
                     string name = Encoding.ASCII.GetString(buffer, start, nameLength);
-                    if (seen.Add(name))
+                    bool wanted = HasFlagPrefix(buffer, start, nameLength) ||
+                                  (needles is not null && needles.Contains(name));
+                    if (wanted && seen.Add(name))
                         found[baseAddress + (ulong)start] = name;
                 }
 
@@ -313,7 +335,8 @@ internal static class MemoryProbe
     /// entry layout: <c>{ const char* name; uintptr_t offset; }</c> and friends.
     /// </summary>
     private static List<Vote> VoteOnLayout(IntPtr handle, List<Region> regions,
-        Dictionary<ulong, string> names, ulong moduleSize, HashSet<string>? only)
+        Dictionary<ulong, string> names, ulong moduleSize, HashSet<string>? only,
+        int pointerWidth)
     {
         var votes = new Dictionary<(int, int), Vote>();
         foreach (int width in new[] { 4, 8 })
@@ -322,9 +345,11 @@ internal static class MemoryProbe
 
         Scan(handle, regions, (buffer, length, baseAddress) =>
         {
-            for (int i = 0; i + 8 <= length; i += 8)
+            for (int i = 0; i + pointerWidth <= length; i += 4)
             {
-                ulong pointedAt = BitConverter.ToUInt64(buffer, i);
+                ulong pointedAt = pointerWidth == 4
+                    ? BitConverter.ToUInt32(buffer, i)
+                    : BitConverter.ToUInt64(buffer, i);
                 if (!names.TryGetValue(pointedAt, out string? name))
                     continue;
                 if (only is not null && !only.Contains(name))
@@ -351,7 +376,8 @@ internal static class MemoryProbe
         return votes.Values.ToList();
     }
 
-    private static void Report(List<Vote> votes, Dictionary<string, ulong>? known)
+    private static void Report(List<Vote> votes, Dictionary<string, ulong>? known,
+        ulong moduleBase)
     {
         var ranked = votes.OrderByDescending(v => v.Values.Count).Take(12).ToList();
 
@@ -384,6 +410,39 @@ internal static class MemoryProbe
             double precision = compared == 0 ? 0 : (double)exact / compared;
             Console.WriteLine($"  +{vote.Delta,-3} {(vote.Width == 4 ? "u32" : "u64")} " +
                               $"exact {exact,6}/{compared,-6} ({precision:P1})");
+        }
+
+        // theo publishes the VALUE address, which sits a fixed distance inside the
+        // flag object — so a vote that captures the flag pointer lands a few bytes
+        // short. Score the shifts too: one of them matching nearly every name means
+        // the layout is found and `scan` can produce our own numbers.
+        Console.WriteLine();
+        Console.WriteLine("shift from the voted pointer to the published value address:");
+        foreach (var vote in ranked.Take(6))
+        {
+            int bestShift = 0, bestExact = -1, comparable = 0;
+            foreach (int shift in new[] { 0, 8, 16, 24, 32, 40, 48, 56, -8, -16, -24, -32 })
+            {
+                int exact = 0;
+                comparable = 0;
+                foreach (var (name, value) in vote.Values)
+                {
+                    if (!Program.TryKnown(known!, name, out ulong expected))
+                        continue;
+                    comparable++;
+                    long rva = (long)(value - moduleBase) + shift;
+                    if (rva > 0 && (ulong)rva == expected)
+                        exact++;
+                }
+                if (exact > bestExact)
+                {
+                    bestExact = exact;
+                    bestShift = shift;
+                }
+            }
+
+            Console.WriteLine($"  +{vote.Delta,-3} {(vote.Width == 4 ? "u32" : "u64")} " +
+                              $"value{bestShift:+0;-0;+0} exact {bestExact,6}/{comparable,-6}");
         }
     }
 }

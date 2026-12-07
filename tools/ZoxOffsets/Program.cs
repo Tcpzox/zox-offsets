@@ -20,6 +20,11 @@ internal static class Program
                       Print the Windows build Roblox is serving right now — the
                       trigger the pipeline watches for.
 
+                  verify <client.exe> [--table <FFlags.json>] [--min <percent>]
+                      Score a table against the binary it claims to describe: every
+                      address must land on a writable byte, and a boolean flag's
+                      default has to be 0 or 1 there.
+
                   ingest --kind fflags|struct|all [--url <dump[,dump]>] [--out <dir>]
                          [--build-version version-…] [--no-write]
                       Read any dump shape, validate it, and write the repository
@@ -35,6 +40,7 @@ internal static class Program
             {
                 "probe" => Probe(args),
                 "deploy" => Deploy(),
+                "verify" => Verify(args),
                 "ingest" => Ingest(args),
                 _ => Fail($"unknown command '{args[0]}'"),
             };
@@ -208,6 +214,110 @@ internal static class Program
         Console.WriteLine($"latest Windows build: {build}");
         return 0;
     }
+
+    // -------------------------------------------------------------- verify
+
+    /// <summary>
+    /// Scores a table against the binary it claims to describe. A flag's address
+    /// must be a writable byte in the image, and a boolean flag's default is 0 or
+    /// 1 there — so numbers copied from another build fail wholesale instead of
+    /// silently half-working. This is the difference between a count and coverage:
+    /// 15,000 addresses that exist in THIS client beat 30,000 from last week's.
+    /// </summary>
+    private static int Verify(string[] args)
+    {
+        string exe = args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal)
+            ? args[1]
+            : throw new ArgumentException("verify needs a client exe");
+
+        string tablePath = Value(args, "--table") ?? "FFlags.json";
+        int minimum = int.TryParse(Value(args, "--min"), out int parsed) ? parsed : 0;
+
+        var image = PeImage.Load(exe);
+        var (parsedTable, stamp) = DumpReader.Parse(File.ReadAllText(tablePath));
+
+        // Our own publications describe themselves; that is packaging, not a flag.
+        var table = parsedTable
+            .Where(e => !e.Key.StartsWith("metadata.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        string build = System.Text.RegularExpressions.Regex
+            .Match(exe, "version-[0-9a-f]+").Value;
+
+        Console.WriteLine($"client: {Path.GetFileName(exe)}" +
+                          (build.Length == 0 ? "" : $"  build {build}") +
+                          $"  image 0x{image.SizeOfImage:x}");
+        Console.WriteLine($"table : {Path.GetFileName(tablePath)}  {table.Count} entries" +
+                          (stamp is null ? "" : $"  stamped {stamp}"));
+        if (build.Length > 0 && stamp is not null &&
+            !string.Equals(build, stamp, StringComparison.OrdinalIgnoreCase))
+            Console.WriteLine($"  ! the table is for {stamp}, the binary is {build}");
+
+        int boolean = 0, otherValue = 0, readOnly = 0, virtualTail = 0, unmapped = 0;
+        var notWritable = new List<string>();
+        var missing = new List<string>();
+
+        foreach (var (name, rva) in table)
+        {
+            var section = image.SectionOf(rva);
+            if (section is null)
+            {
+                unmapped++;
+                if (missing.Count < 5)
+                    missing.Add($"{name} 0x{rva:x}");
+                continue;
+            }
+
+            int at = image.FileOffsetOf(rva);
+            if (at < 0)
+            {
+                virtualTail++;
+                continue;
+            }
+
+            if (!section.IsWritable || section.IsExecutable)
+            {
+                readOnly++;
+                if (notWritable.Count < 5)
+                    notWritable.Add($"{name} 0x{rva:x} ({section.Name})");
+                continue;
+            }
+
+            byte value = image.Data[at];
+            if (value is 0 or 1)
+                boolean++;
+            else
+                otherValue++;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"  writable byte, value 0/1   {boolean,7}  " +
+                          $"({Percent(boolean, table.Count):P1})");
+        Console.WriteLine($"  writable byte, other value {otherValue,7}");
+        Console.WriteLine($"  read-only section          {readOnly,7}   can never take effect");
+        Console.WriteLine($"  section's virtual tail     {virtualTail,7}   no bytes on disk");
+        Console.WriteLine($"  outside every section      {unmapped,7}");
+
+        foreach (string sample in notWritable)
+            Console.WriteLine($"    read-only: {sample}");
+        foreach (string sample in missing)
+            Console.WriteLine($"    unmapped : {sample}");
+
+        double usable = Percent(boolean + otherValue, table.Count);
+        Console.WriteLine();
+        Console.WriteLine($"verdict: {usable:P1} of the table addresses a writable byte in this build");
+
+        if (minimum > 0 && usable * 100 < minimum)
+        {
+            Console.Error.WriteLine($"error: below --min {minimum}% — this table is not for this build");
+            return 2;
+        }
+
+        return 0;
+    }
+
+    private static double Percent(int part, int whole) =>
+        whole == 0 ? 0 : (double)part / whole;
 
     // -------------------------------------------------------------- ingest
 

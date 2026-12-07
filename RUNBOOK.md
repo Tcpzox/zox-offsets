@@ -58,6 +58,19 @@ They should match. If `deploy` is newer than `latest.json` for more than a few
 hours, the upstream dump for that build probably does not exist yet — run `ingest`
 by hand and read what it says.
 
+## Is my table actually for this build?
+
+```powershell
+dotnet run --project tools/ZoxOffsets -c Release -- verify `
+    "$env:LOCALAPPDATA\Roblox\Versions\version-<build>\RobloxPlayerBeta.exe" --table FFlags.json
+```
+
+Expect about `99.7 % of the table addresses a writable byte in this build`. A table
+copied from a different build scores near **0 %** — its addresses land in read-only
+`.rdata` (a value there can never take effect) or in a section's virtual tail. Use
+it on any table you find before trusting its count: 15,000 addresses that exist in
+this client beat 30,000 from another build.
+
 ## If you ever want our own numbers instead of an upstream copy
 
 `probe --process` reads a running client (open Roblox, join a game, then):

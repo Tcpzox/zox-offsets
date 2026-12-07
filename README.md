@@ -64,6 +64,38 @@ attach. Publishing refuses that class of table structurally.
 detectable without diffing 15,000 keys, and every file records the sources it
 came from (`metadata.sources`) for the dump that produced a number.
 
+## How many flags is the right number
+
+For `version-a6be0dc9d0dd480e` the whole public ecosystem tops out at **15,258
+flags**, and this repo publishes all of them (theo's own header says "Total
+Offsets: 15,261" — the three extra keys are `FFlagList.Pointer`, `ToFlag` and
+`ToValue`, not flags).
+
+Every other public mirror — `offsets.ntgetwritewatch.workers.dev` (0x108) and
+`NtReadVirtualMemory` — is serving **a different build** under no version stamp
+at all: 0 of the 13,233 addresses they share with theo match, and `verify`
+scores their 15,119 addresses at **0.0 %** (6,374 land in read-only `.rdata`,
+where a value can never take effect; 8,743 land in a section's virtual tail).
+Unioning them with theo is exactly how "17,141 flag" tables are made — about
+1,900 extra names that all resolve to dead addresses.
+
+Counts of 30k+ come from dumping the **whole flag registry** (every type:
+`FFlag`, `DFInt`, `FString`, …) out of a running client, not from the boolean
+list any dumper publishes. That is a live-memory job, not a download.
+
+Ours, measured against the client binary itself:
+
+```
+  writable byte, value 0/1     10770  (70.6 %)
+  writable byte, other value    4437      other flag types' defaults
+  read-only section                0
+  section's virtual tail          51
+verdict: 99.7 % of the table addresses a writable byte in this build
+```
+
+So the number to compare is not "who has more keys" — run `verify` on any table:
+15,000 addresses that exist in this client beat 30,000 from last week's.
+
 ## Commands
 
 ```
@@ -72,6 +104,8 @@ dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind all --out .
 dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind fflags \
     --url https://offsets.imtheo.lol/version-<build>/fflags.json --no-write
 dotnet run --project tools/ZoxOffsets -c Release -- probe <RobloxPlayerBeta.exe>
+dotnet run --project tools/ZoxOffsets -c Release -- verify <RobloxPlayerBeta.exe> \
+    --table FFlags.json
 ```
 
 `ingest` accepts any community shape (nested `FFlagOffsets.FFlags`, flat maps,
@@ -92,11 +126,17 @@ scan   →  name → address for every flag
 ingest →  same validation, same files, source recorded as "zox-live"
 ```
 
-`probe` already implements the layout vote (it is what runs on the binary and
-reports the 12/0 result above). The remaining work is the process-side reader and
-a scheduled task on a machine with Roblox installed. Until then this repository
-publishes upstream numbers **through** the validator, which is already stricter
-than the mirrors it reads from.
+`probe --process` implements the layout vote against a running client, and now
+uses the two things that made the first run come back empty: the pointer width
+the process actually uses (4 bytes — the client is 32-bit, so reading 8-byte
+"pointers" could never match a name), and the known dump's **bare** names as
+needles (`Voxel`, not `FFlagVoxel`, which is what the registry stores). It also
+scores the shift from a captured flag pointer to the value address theo
+publishes, so a winning layout shows up as a near-total exact match.
+
+Until that produces numbers, this repository publishes upstream numbers
+**through** the validator, which is already stricter than the mirrors it reads
+from.
 
 ## Legacy scripts
 
