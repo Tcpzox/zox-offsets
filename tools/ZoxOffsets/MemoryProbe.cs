@@ -137,7 +137,15 @@ internal static class MemoryProbe
                 Console.WriteLine($"saved {names.Count} names to {savePath}");
             }
 
-            var votes = VoteOnLayout(handle, regions, names, moduleSize);
+            // Restrict the vote to names the known dump can confirm: if the layout
+            // is right, those light up together and match exactly. If nothing
+            // matches, the strings we found are not the registry, full stop.
+            HashSet<string>? confirmable = known is null
+                ? null
+                : new HashSet<string>(names.Values.Where(n => Program.TryKnown(known, n, out _)),
+                    StringComparer.Ordinal);
+
+            var votes = VoteOnLayout(handle, regions, names, moduleSize, confirmable);
             Report(votes, known);
             return 0;
         }
@@ -305,7 +313,7 @@ internal static class MemoryProbe
     /// entry layout: <c>{ const char* name; uintptr_t offset; }</c> and friends.
     /// </summary>
     private static List<Vote> VoteOnLayout(IntPtr handle, List<Region> regions,
-        Dictionary<ulong, string> names, ulong moduleSize)
+        Dictionary<ulong, string> names, ulong moduleSize, HashSet<string>? only)
     {
         var votes = new Dictionary<(int, int), Vote>();
         foreach (int width in new[] { 4, 8 })
@@ -318,6 +326,8 @@ internal static class MemoryProbe
             {
                 ulong pointedAt = BitConverter.ToUInt64(buffer, i);
                 if (!names.TryGetValue(pointedAt, out string? name))
+                    continue;
+                if (only is not null && !only.Contains(name))
                     continue;
 
                 foreach (var (key, vote) in votes)

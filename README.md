@@ -28,6 +28,21 @@ hours after a Roblox update, and not a failure. The next run picks it up.
 To run the same publication from a PC instead (no Actions minutes), point Task
 Scheduler at `scripts/auto.ps1`.
 
+## Setup (once per repository)
+
+1. **The repository must be public.** Zox fetches `raw.githubusercontent.com`,
+   which does not serve private repositories — a private table would simply never
+   reach the app.
+2. **Settings → Actions → General → Workflow permissions → Read and write.**
+   Without it the scheduled run can detect a new build but cannot commit the
+   tables, so it fails silently every two hours.
+3. First push: `git push -u origin main`.
+4. Actions → *offsets* → **Run workflow** once, to prove the loop. It either
+   publishes or says the build is already current.
+
+If the repository is renamed, update the URLs in Zox's
+`OffsetCatalog` and `CheatOffsetFetcher.UrlsFor`.
+
 ## Why the numbers are validated, not just copied
 
 A table is refused — and nothing is written at all — when any of these fail:
