@@ -1,0 +1,15 @@
+{
+  "client_version": "version-a6be0dc9d0dd480e",
+  "generated_at": "2026-12-07T12:58:47Z",
+  "generator": "zox-offsets 1.0.0",
+  "files": [
+    {
+      "path": "FFlags.json",
+      "sha256": "05dfbe81c9aa33b5296db1a6ab45d4a886ac21f6584aa03507c7eb14a144e658"
+    },
+    {
+      "path": "struct/version-a6be0dc9d0dd480e.json",
+      "sha256": "de3408751bf1c8986fe5dd82aace61bba2bfd449a31c3753aff88b0ff58f03b1"
+    }
+  ]
+}

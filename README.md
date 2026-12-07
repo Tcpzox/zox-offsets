@@ -1,136 +1,90 @@
-# zox-offsets
+# zox offsets
 
-Offset tables for [Zox](https://github.com/Tcpzox/Zox), served as one file:
+Offset tables for Zox, published automatically for **the build Roblox is
+actually serving** — flags for the FastFlag editor, struct offsets for the cheat
+read/write layer.
 
-```
-https://raw.githubusercontent.com/Tcpzox/zox-offsets/main/FFlags.json
-```
+- `FFlags.json` — flag name → address (RVAs, quoted hex)
+- `struct/version-<build>.json` — engine struct offsets for one build
+- `latest.json` — which build is published, and the sha256 of every file
 
-Zox fetches this from **Settings → Offsets → Source: Custom URL…**. It is a
-Roblox FastFlag offset table: flag name → where that flag's value lives in the
-client, relative to the module base.
+Zox reads these directly. `settings.json` → offset source `zox` uses this repo
+only; the default `all` merges it with the community mirrors.
 
----
+## How it updates itself
 
-## The whole workflow
+`.github/workflows/offsets.yml`, every two hours:
 
-```pwsh
-# 1. build the table (start from the table Zox already fetched, or any dump)
-pwsh scripts/build.ps1 -FromZoxCache
+1. `deploy` asks Roblox's public deployment API which Windows build is live.
+2. `ingest --kind all --only-new` compares that to `latest.json`. Same build →
+   exit, nothing written, nothing committed.
+3. Otherwise it reads the upstream dump for **that** build, validates it, and
+   writes the three files above.
+4. The workflow commits only when the files changed.
 
-# 2. look at it
-Get-Content FFlags.json -TotalCount 12
+Exit code `3` means "upstream has no dump for this build yet" — normal for a few
+hours after a Roblox update, and not a failure. The next run picks it up.
 
-# 3. publish: commits, pushes, then downloads the raw URL and checks it matches
-pwsh scripts/publish.ps1
-```
+To run the same publication from a PC instead (no Actions minutes), point Task
+Scheduler at `scripts/auto.ps1`.
 
-That is the loop for every Roblox update: build, publish. Nothing else.
+## Why the numbers are validated, not just copied
 
-`publish.ps1` refuses to push an empty table, creates the GitHub repo on first
-run if `gh` is installed, and verifies the served file rather than assuming the
-push worked.
+A table is refused — and nothing is written at all — when any of these fail:
 
----
+| Check | Why |
+| --- | --- |
+| `client_version` is a `version-…` id | a table without a build is a guess |
+| dump's own stamp ≠ requested build | relabelling breaks the one invariant that matters |
+| fewer than 100 flags / 16 struct entries | almost always a truncated download |
+| every value < 256 MB | an absolute address is not an RVA |
+| `FakeDataModel.Pointer`, `RealDataModel`, `Instance.ChildrenStart`, `Primitive.Position`, `VisualEngine.ViewMatrix`, `Workspace.CurrentCamera` present and non-zero | these are the keys a session cannot start without |
 
-## Finding and checking offsets yourself
+The last row is the difference between "a file exists" and "Zox can attach": an
+old bot one published a struct table whose `VisualEngine.ViewMatrix` was the
+string `"0x1B0"` in a slot the parser read as decimal, and every user got a dead
+attach. Publishing refuses that class of table structurally.
 
-```pwsh
-# read-only, needs an elevated shell (reading another process's memory does)
-pwsh scripts/find.ps1 -Names                    # write names.json: this build's flag names
-pwsh scripts/find.ps1 -Table .\FFlags.json      # verify a table against the live client
-```
+`latest.json` carries a sha256 per file, so a corrupted or half-pushed table is
+detectable without diffing 15,000 keys, and every file records the sources it
+came from (`metadata.sources`) for the dump that produced a number.
 
-`-Names` locates the packed flag-name block in the running client's memory and
-writes every name in it. `-Table` reads every `name → offset` in a candidate
-table and classifies what is actually there (bool / int / number / string /
-unknown / unreadable), then writes `FFlags.verified.json` with only the entries
-that hold up. Publish that with `-Table`.
-
-A table for the *right* build classifies almost completely — the one in this
-repo scored 16,995 of 17,092 on the client it was built for. A table for another
-build scores far lower, which is exactly the signal you want before publishing.
-
-**What these scripts cannot do:** invent offsets. The name block is findable by
-string, but the map holding each flag's live value is reached through engine
-struct offsets (the `FFlagList` / `FlagToValue` / `ValueGetSet` numbers a dumper
-publishes), and those come from disassembly. So the honest pipeline is: get a
-name → offset list from somewhere (your own table, a public dump, or offsets you
-have verified by hand), verify it here against the client you are on, publish
-what survives.
-
-## Where a table comes from
-
-| Source | Command |
-|---|---|
-| The table Zox already fetched (easiest, usually correct) | `-FromZoxCache` |
-| A dump file you downloaded | `-Source .\dump.json` |
-| A dump URL | `-Source https://…/FFlags.json` |
-| A C++ header of offsets | `-Source .\offsets.hpp` |
-
-Published community dumps are the usual starting point (imtheo, NtRead). Their
-format changes and they go dead between builds, which is the point of keeping
-your own copy: one file, one URL, whatever the sources are doing today.
-
-## Rules the scripts enforce, and why
-
-- **Values are quoted hex, `0x`-prefixed, lowercase** — identical to the shape
-  Zox writes in its own `offset_cache.json`. Zox reads JSON *strings* as hex and
-  JSON *numbers* as decimal, so `"255"` means `0x255`; quoting everything removes
-  that trap entirely.
-- **`client_version` comes from the dump when the dump names a build.** Only a
-  dump that says nothing falls back to `-Version`, and then to the client
-  installed on this machine. A table labelled with the wrong build wins merges it
-  should lose, and a wrong offset is written straight into the client's memory.
-- **A missing flag stays missing.** Offset `0` is a real offset, so nothing is
-  ever zero-filled to look complete.
-- **Engine blocks are skipped.** Some dumps publish `{"FFlagOffsets": {"FFlagList":
-  "0x8E1B0D0"}}` beside the real table — those are struct offsets, not flags, and
-  the script never descends into them.
-- **Keys are not filtered by prefix.** Zox's cache stores most entries as the
-  prefix-stripped alias (`AckPaceEnabled`), and the resolver re-prefixes on
-  lookup. Filtering for `FFlag*` would discard almost the whole table.
-
-## The file
-
-```json
-{
-  "metadata": {
-    "client_version": "version-2c6fd5e09aaf4cfa",
-    "dumped_at": "2026-12-01T17:59:18Z",
-    "count": 17092,
-    "source": "offset_cache.json"
-  },
-  "offsets": {
-    "AbdmDefaultCleanupThreshold": "0x80e84d8"
-  }
-}
-```
-
-`metadata` is not decoration: `client_version` decides which table wins a merge,
-`dumped_at` breaks ties between dumps for the same build, and `count` lets the
-publish script and Zox both sanity-check the file.
-
-A **partial** table is legitimate. Zox merges per key — its stamped keys win and
-anything absent is filled from the other configured sources — so a short table
-of flags you verified yourself is a valid release, not an incomplete one.
-
-## Staying honest
-
-- Never relabel a dump with a build it was not dumped for. That is the one
-  mistake that turns this file into a crash instead of a fix.
-- Keep the `source` field accurate; it is where the numbers came from.
-- Offsets move with every client build. When Roblox updates, rebuild; an old
-  table is not wrong for the app, but it is wrong for the game.
-
-## Repo layout
+## Commands
 
 ```
-FFlags.json                  the table (what Zox fetches)
-names.json                   this build's flag names, from find.ps1 -Names
-scripts/build.ps1            dump → FFlags.json
-scripts/find.ps1             locate names in memory / verify a table against the client
-scripts/publish.ps1          build + commit + push + verify the served file
+dotnet run --project tools/ZoxOffsets -c Release -- deploy
+dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind all --out .
+dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind fflags \
+    --url https://offsets.imtheo.lol/version-<build>/fflags.json --no-write
+dotnet run --project tools/ZoxOffsets -c Release -- probe <RobloxPlayerBeta.exe>
 ```
 
-Scripts need PowerShell 7 (`pwsh`), not `powershell.exe`.
+`ingest` accepts any community shape (nested `FFlagOffsets.FFlags`, flat maps,
+HPP) and `--url a;b` merges flags from `a` and struct offsets from `b`, newest
+value per key. `--no-write` validates and prints without touching a file.
+
+## What still needs a live client
+
+Flag names are **not** in the client binary in plaintext. `probe` on a 139 MB
+`RobloxPlayerBeta.exe` finds 12 flag-like literals and **zero** pointers to them:
+the engine's flag registry is decoded in memory at run time, which is why the
+existing dumper is an in-game tool. So the independent producer — our own numbers
+instead of an upstream copy — has to read the running process:
+
+```
+probe  →  vote on the (pointer, delta) entry layout against a known dump
+scan   →  name → address for every flag
+ingest →  same validation, same files, source recorded as "zox-live"
+```
+
+`probe` already implements the layout vote (it is what runs on the binary and
+reports the 12/0 result above). The remaining work is the process-side reader and
+a scheduled task on a machine with Roblox installed. Until then this repository
+publishes upstream numbers **through** the validator, which is already stricter
+than the mirrors it reads from.
+
+## Legacy scripts
+
+`scripts/build.ps1`, `find.ps1` and `publish.ps1` are the previous hand-run
+pipeline. They still work but are not used by CI; `tools/ZoxOffsets` replaces
+them.

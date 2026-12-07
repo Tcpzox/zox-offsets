@@ -1,0 +1,71 @@
+name: offsets
+
+# Roblox ships a new client most days and every build moves every offset. This
+# runs on a timer, and publishes only when the build the launcher is serving is
+# not the build already in the repository — so a run that has nothing to do
+# writes nothing and commits nothing.
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"     # every two hours, off the hour on purpose
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-publish even when this build is already current"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: offsets
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Which build is live
+        run: dotnet run --project tools/ZoxOffsets -c Release -- deploy
+
+      - name: Ingest and validate
+        id: ingest
+        shell: bash
+        run: |
+          set +e
+          dotnet run --project tools/ZoxOffsets -c Release -- \
+            ingest --kind all --out . ${{ inputs.force && '' || '--only-new' }}
+          status=$?
+          set -e
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+          # 0 = published or already current, 3 = upstream has no dump for this
+          # build yet (normal right after a Roblox update). Anything else is a
+          # real failure and must fail the run.
+          if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+            exit "$status"
+          fi
+
+      - name: Commit when something changed
+        shell: bash
+        run: |
+          if git diff --quiet -- FFlags.json latest.json struct; then
+            echo "no change"
+            exit 0
+          fi
+
+          version=$(grep -o '"client_version": "[^"]*"' latest.json | head -1 | cut -d'"' -f4)
+          git config user.name  "zox-offsets"
+          git config user.email "offsets@users.noreply.github.com"
+          git add FFlags.json latest.json struct
+          git commit -m "offsets: $version"
+          git push
