@@ -25,7 +25,22 @@ Two rules from that guide decide whether a dump is usable:
 - **LIVE channel only.** Offsets are dumped for the LIVE client. If the client
   you dump from is on another channel, the numbers are for another build. Check
   the build printed by `deploy` against the folder the dumper writes.
-- **Do not move the camera after joining the dumper game.** Rejoin before dumping.
+- **Do not move the camera after joining the game.** Rejoin before dumping.
+
+What this fork changes, so a Roblox update or a different game does not break it:
+
+- The pointer globals are first looked for in the old hardcoded window
+  (`0x8000000`-`0x9000000`). When an update moves them, the dumper sweeps the
+  whole module outward from that window instead of printing `failed to dump`.
+- The camera's position and rotation are found from the shape of its CFrame
+  (unit-length, perpendicular rows, position 0x24 later), so any game works. The
+  field of view is found as the pair `fov` and `1 / (2 tan(fov / 2))`. The old
+  scan looked for the spawn values of one dump game.
+- The client window is found by process id when its title is not `Roblox`, and
+  keys that need the window size are skipped (not written as 0) when the window
+  is minimized.
+- Fatal scans exit with a code instead of `Press any key`, so scripts can see the
+  failure.
 
 ```powershell
 # once: build it (CMake + MSVC), or extract theo's release.zip here

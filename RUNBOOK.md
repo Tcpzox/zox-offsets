@@ -36,6 +36,23 @@ Two conditions, both from theo's dumper guide:
 - Do not move the camera after you join the dumper game. If you did, rejoin
   before you run the dumper.
 
+Two more rules for a complete table:
+
+- **Keep the Roblox window restored.** A minimized window has no size, so
+  `VisualEngine::Dimensions`, `Camera::Viewport` and `Camera::ViewportSize`
+  cannot be read. The dumper then leaves those keys out and says so; Zox keeps
+  its own default for them. Restore the window and dump again to get them.
+- **Any game works.** The camera's position, rotation and field of view are found
+  by the shape of the CFrame and the `1 / (2 tan(fov / 2))` pair, not by values
+  from the dumper game. The dumper game (113264082193197) is still the most
+  complete one, because its GUI, mouse and materials give the optional keys.
+
+If the dumper exits with `!!!!! VisualEngine::Pointer failed to dump !!!!!` or
+`!!!!! FakeDataModel::Pointer failed to dump !!!!!` (exit code 2 or 3), the
+client has no game to read: you are not in a game, the client is still loading,
+or the terminal is not elevated. Join a game, wait until your character stands,
+and run again. The console and `Logs/` in the dumper's folder say why.
+
 That dumps with `dumper/RbxDumperV2`, copies the output to `dumps/<build>/`,
 validates it, writes `FFlags.json` + `struct/<build>.json` + `latest.json` and
 pushes. No mirror is read.

@@ -100,18 +100,18 @@ namespace RbxDumper
 		case HPP: {
 			out << "#pragma once" << endl;
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                        Zox offsets                           " << endl;
+			out << "/*              https://github.com/Tcpzox/zox-offsets           " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Source code     : https://github.com/Tcpzox/zox-offsets      " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
+			out << "/*  Our offsets and dumper:                                     " << endl;
+			out << "/*  https://github.com/Tcpzox/zox-offsets                        " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -146,18 +146,18 @@ namespace RbxDumper
 		case STRUCTHPP: {
 			out << "#pragma once" << endl;
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                        Zox offsets                           " << endl;
+			out << "/*              https://github.com/Tcpzox/zox-offsets           " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Source code     : https://github.com/Tcpzox/zox-offsets      " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
+			out << "/*  Our offsets and dumper:                                     " << endl;
+			out << "/*  https://github.com/Tcpzox/zox-offsets                        " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -206,18 +206,18 @@ namespace RbxDumper
 		}
 		case CS: {
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                        Zox offsets                           " << endl;
+			out << "/*              https://github.com/Tcpzox/zox-offsets           " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Source code     : https://github.com/Tcpzox/zox-offsets      " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
+			out << "/*  Our offsets and dumper:                                     " << endl;
+			out << "/*  https://github.com/Tcpzox/zox-offsets                        " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -265,13 +265,12 @@ namespace RbxDumper
 			}
 
 			json orderedRoot;
-			orderedRoot["Source"] = "https://offsets.imtheo.lol";
+			orderedRoot["Source"] = "https://github.com/Tcpzox/zox-offsets";
 			orderedRoot["Roblox Version"] = Globals::clientVersion;
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
 			orderedRoot["Dumped With"] = "RbxDumperV2";
 			orderedRoot["Dumped At"] = timestamp.str();
-			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
-			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
+			orderedRoot["Source Code"] = "https://github.com/Tcpzox/zox-offsets/tree/main/dumper/RbxDumperV2";
 			orderedRoot["Total Offsets"] = offsets.size();
 			orderedRoot[namespaceName] = offsetsJson;
 
@@ -286,13 +285,12 @@ namespace RbxDumper
 			}
 
 			json orderedRoot;
-			orderedRoot["Source"] = "https://offsets.imtheo.lol";
+			orderedRoot["Source"] = "https://github.com/Tcpzox/zox-offsets";
 			orderedRoot["Roblox Version"] = Globals::clientVersion;
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
 			orderedRoot["Dumped With"] = "RbxDumperV2";
 			orderedRoot["Dumped At"] = timestamp.str();
-			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
-			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
+			orderedRoot["Source Code"] = "https://github.com/Tcpzox/zox-offsets/tree/main/dumper/RbxDumperV2";
 			orderedRoot["Types"] = offsetsJson;
 
 			out << orderedRoot.dump(4);

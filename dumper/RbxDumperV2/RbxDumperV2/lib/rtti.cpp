@@ -198,46 +198,100 @@ std::unordered_map<std::string, uintptr_t> rtti::scan(
 
     size_t remaining = symbols.size();
 
-    for (uintptr_t offset = 0x8000000;
-         offset < 0x9000000 && remaining > 0;
-         offset += sizeof(uintptr_t)) {
+    const auto scanRange = [&](const uintptr_t from, const uintptr_t to) {
+        for (uintptr_t offset = from;
+             offset < to && remaining > 0;
+             offset += sizeof(uintptr_t)) {
 
-        const uintptr_t address =
-            Globals::baseAddress + offset;
+            const uintptr_t address =
+                Globals::baseAddress + offset;
 
-        if (!Mem::IsValid(address)) {
-            continue;
-        }
-
-        const uintptr_t objectAddress =
-            Mem::Read<uintptr_t>(address);
-
-        if (!Mem::IsValid(objectAddress)) {
-            continue;
-        }
-
-        std::string rttiName;
-
-        try {
-            rttiName = get(objectAddress);
-        }
-        catch (...) {
-            continue;
-        }
-
-        if (rttiName == "???") {
-            continue;
-        }
-
-        auto result = results.find(rttiName);
-
-        if (result != results.end() &&
-            result->second == 0) {
-
-            result->second = offset;
-            --remaining;
+            if (!Mem::IsValid(address)) {
+                continue;
             }
-         }
+
+            const uintptr_t objectAddress =
+                Mem::Read<uintptr_t>(address);
+
+            if (!Mem::IsValid(objectAddress)) {
+                continue;
+            }
+
+            std::string rttiName;
+
+            try {
+                rttiName = get(objectAddress);
+            }
+            catch (...) {
+                continue;
+            }
+
+            if (rttiName == "???") {
+                continue;
+            }
+
+            auto result = results.find(rttiName);
+
+            if (result != results.end() &&
+                result->second == 0) {
+
+                result->second = offset;
+                --remaining;
+            }
+        }
+    };
+
+    // Where these globals sat in the builds this dumper was written against.
+    scanRange(0x8000000, 0x9000000);
+
+    if (remaining == 0) {
+        return results;
+    }
+
+    // A Roblox update moved them. The window above is hardcoded, so sweep the
+    // whole module in 16 MB blocks, nearest to the old window first, and stop as
+    // soon as every symbol is found. This keeps the dumper working after an
+    // update instead of printing "failed to dump" forever.
+    uintptr_t moduleEnd = 0x40000000;
+    if (storedModules.empty()) {
+        storedModules = getModules(Mem::TargetProcessId);
+    }
+    for (const auto& module : storedModules) {
+        if (module.baseAddress == Globals::baseAddress) {
+            moduleEnd = module.endAddress - Globals::baseAddress;
+            break;
+        }
+    }
+
+    Logger::Log(Logger::Level::Warning,
+        "Pointer globals are not in the old window, sweeping the module for them...");
+
+    const uintptr_t block = 0x1000000;
+    const uintptr_t lowest = 0x1000000;
+    uintptr_t up = 0x9000000;
+    uintptr_t down = 0x8000000;
+
+    while (remaining > 0) {
+        bool didWork = false;
+
+        if (up < moduleEnd) {
+            const uintptr_t end = (up + block < moduleEnd) ? up + block : moduleEnd;
+            scanRange(up, end);
+            up = end;
+            didWork = true;
+        }
+
+        if (remaining > 0 && down > lowest) {
+            const uintptr_t start = (down > lowest + block) ? down - block : lowest;
+            scanRange(start, down);
+            down = start;
+            didWork = true;
+        }
+
+        if (!didWork) {
+            break;
+        }
+    }
 
     return results;
 }

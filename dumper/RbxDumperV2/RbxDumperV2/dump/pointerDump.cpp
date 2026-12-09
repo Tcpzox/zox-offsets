@@ -1,4 +1,5 @@
 #include "../globals.h"
+#include <cstdlib>
 
 bool isValidViewMatrix(const ViewMatrix_t& mat)
 {
@@ -68,7 +69,7 @@ void Dump::StaticDump()
 
 	if (!taskSchedulerPointer) {
 		Logger::Log(Logger::Level::Error, "!!!!! TaskScheduler::Pointer failed to dump !!!!!");
-		system("pause");
+		std::exit(1);
 	}
 
 	Logger::Log(Logger::Level::Info, "Scanning for VisualEngine::Pointer && FakeDataModel::Pointer...");
@@ -88,12 +89,12 @@ void Dump::StaticDump()
 
 	if (!visualEnginePointer) {
 		Logger::Log(Logger::Level::Error, "!!!!! VisualEngine::Pointer failed to dump !!!!!");
-		system("pause");
+		std::exit(2);
 	}
 
 	if (!fakeDataModelPointer) {
 		Logger::Log(Logger::Level::Error, "!!!!! FakeDataModel::Pointer failed to dump !!!!!");
-		system("pause");
+		std::exit(3);
 	}
 
 	Logger::Log(Logger::Level::Success, "Finished main pointer dump!");
@@ -155,12 +156,21 @@ foundjob: {
 	Logger::Log(Logger::Level::Success, "DataModel found at: " + to_string(Globals::dataModel));
 
 	uintptr_t visualEngine = Mem::Read<uintptr_t>(Globals::baseAddress + visualEnginePointer);
-	Helper::DoBasicScan(BasicScanConfig<Vector2>(
-		"Dimensions",
-		"VisualEngine",
-		{ visualEngine },
-		{ Globals::windowResolution }
-	));
+
+	// The engine reports its viewport, so the scan needs the window size. With the
+	// client minimized every read is 0x0 and the scan would write Dimensions = 0,
+	// which is worse than no entry: Zox then falls back to its own default.
+	if (Globals::windowDetected) {
+		Helper::DoBasicScan(BasicScanConfig<Vector2>(
+			"Dimensions",
+			"VisualEngine",
+			{ visualEngine },
+			{ Globals::windowResolution }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "Roblox window is minimized or hidden - leaving VisualEngine::Dimensions out. Restore the window and dump again to get it.");
+	}
 
 	for (uintptr_t offset = 0x0; offset < 0x1000; offset += 0x10) {
 		const ViewMatrix_t candidateMatrix = Mem::Read<ViewMatrix_t>(visualEngine + offset);

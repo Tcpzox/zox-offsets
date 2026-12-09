@@ -67,7 +67,17 @@ try {
     $out = Get-ChildItem -Path $scratch -Directory -Filter 'version-*' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $out) {
-        throw "the dumper wrote no version-* folder — read the console window it printed to"
+        # The dumper only explains itself in its own log, and the scratch dir goes
+        # away in `finally`, so keep the log where the next person can read it.
+        $log = Get-ChildItem -Path (Join-Path $scratch 'Logs') -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($log) {
+            New-Item -ItemType Directory -Path $dumpsDir -Force | Out-Null
+            Copy-Item $log.FullName (Join-Path $dumpsDir 'last-dump.log') -Force
+            $tail = (Get-Content $log.FullName -Tail 12) -join [Environment]::NewLine
+            throw "the dumper wrote no version-* folder. Its log ($($log.Name)) is copied to dumps/last-dump.log. Last lines:" + [Environment]::NewLine + $tail
+        }
+        throw "the dumper wrote no version-* folder and no log — read the console window it printed to"
     }
     foreach ($needed in 'FFlags.json', 'Offsets.json') {
         if (-not (Test-Path (Join-Path $out.FullName $needed))) {

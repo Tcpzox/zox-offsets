@@ -42,6 +42,10 @@ namespace Globals {
 
 	inline int windowWidth = 1920;
 	inline int windowHeight = 1080;
+	// False when the client has no usable window (minimized or hidden). Every
+	// scan that matches the window size has to be skipped then, because a
+	// "found nothing" zero would overwrite a good offset with a useless one.
+	inline bool windowDetected = false;
 	inline Vector2 windowResolution = Vector2(1920.f, 1080.f);
 
 	inline double maxFps = 144.0;
@@ -95,8 +99,44 @@ namespace Globals {
 		return false;
 	}
 
+	struct ClientWindowSearch {
+		DWORD processId;
+		HWND window;
+	};
+
+	inline BOOL CALLBACK findClientWindow(HWND hwnd, LPARAM param) {
+		auto* search = reinterpret_cast<ClientWindowSearch*>(param);
+
+		DWORD windowProcessId = 0;
+		GetWindowThreadProcessId(hwnd, &windowProcessId);
+		if (windowProcessId != search->processId || !IsWindowVisible(hwnd)) {
+			return TRUE;
+		}
+
+		RECT rect{};
+		if (!GetClientRect(hwnd, &rect)) {
+			return TRUE;
+		}
+
+		if (rect.right - rect.left <= 0 || rect.bottom - rect.top <= 0) {
+			return TRUE;
+		}
+
+		search->window = hwnd;
+		return FALSE;
+	}
+
 	inline bool UpdateResolution() {
 		HWND hwnd = FindWindowA(nullptr, "Roblox");
+
+		// The title is not ours to rely on — a client in a game, or a renamed
+		// window, hides it. Fall back to the window that belongs to the client.
+		if (!hwnd && Mem::TargetProcessId != 0) {
+			ClientWindowSearch search{ Mem::TargetProcessId, nullptr };
+			EnumWindows(findClientWindow, reinterpret_cast<LPARAM>(&search));
+			hwnd = search.window;
+		}
+
 		if (hwnd) {
 			RECT rect{};
 			if (GetClientRect(hwnd, &rect)) {
@@ -106,6 +146,7 @@ namespace Globals {
 					windowWidth = width;
 					windowHeight = height;
 					windowResolution = Vector2(static_cast<float>(width), static_cast<float>(height));
+					windowDetected = true;
 					return true;
 				}
 			}
