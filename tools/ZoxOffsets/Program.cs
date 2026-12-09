@@ -26,10 +26,13 @@ internal static class Program
                       default has to be 0 or 1 there.
 
                   ingest --kind fflags|struct|all [--url <dump[,dump]>] [--out <dir>]
-                         [--build-version version-…] [--no-write]
+                         [--from-dump <dir>] [--build-version version-…] [--no-write]
                       Read any dump shape, validate it, and write the repository
                       layout Zox fetches (FFlags.json, struct/<build>.json,
                       latest.json). Nothing is written when validation fails.
+
+                      --from-dump reads OUR OWN RbxDumperV2 output: <dir>/FFlags.json
+                      for the flags and <dir>/Offsets.json for the struct table.
                 """);
             return 0;
         }
@@ -330,6 +333,7 @@ internal static class Program
     {
         string kind = Value(args, "--kind") ?? "fflags";
         string? url = Value(args, "--url");
+        string? dumpDir = Value(args, "--from-dump");
         string? buildVersion = Value(args, "--build-version");
         string outDir = Value(args, "--out") ?? Directory.GetCurrentDirectory();
         bool write = !args.Contains("--no-write");
@@ -353,6 +357,18 @@ internal static class Program
             Console.WriteLine($"published {published switch { "" => "(nothing)", _ => published }}, " +
                               $"live {live}");
         }
+        // A local dump is preferred when asked for: it is our own number, not a
+        // copy of a mirror. RbxDumperV2 writes <build>/FFlags.json + Offsets.json.
+        if (dumpDir is not null)
+        {
+            if (!Directory.Exists(dumpDir))
+                return Fail($"no such dump directory: {dumpDir}");
+            string flags = Path.Combine(dumpDir, "FFlags.json");
+            string structs = Path.Combine(dumpDir, "Offsets.json");
+            if (!File.Exists(flags) || !File.Exists(structs))
+                return Fail($"{dumpDir} needs FFlags.json and Offsets.json from the dumper");
+        }
+
         // `--url` may name two dumps separated by ';' (flags first, struct second);
         // with none named, each kind reads the build Roblox is serving.
         string[] urls = url?.Split(';', StringSplitOptions.TrimEntries) ?? [];
@@ -363,7 +379,10 @@ internal static class Program
         foreach (string single in kind == "all" ? new[] { "fflags", "struct" } : new[] { kind })
         {
             string? source = url;
-            if (kind == "all")
+            if (dumpDir is not null)
+                source = Path.Combine(dumpDir,
+                    single == "fflags" ? "FFlags.json" : "Offsets.json");
+            else if (kind == "all")
             {
                 string? named = urls.ElementAtOrDefault(single == "fflags" ? 0 : 1);
                 source = string.IsNullOrWhiteSpace(named) ? null : named;
@@ -462,10 +481,12 @@ internal static class Program
             // always lands on a build that users can actually install.
             buildVersion ??= Deployment.LatestAsync(http).GetAwaiter().GetResult();
             // .json, not .hpp: the JSON carries the build stamp and the namespace
-            // structure that both tables need.
+            // structure that both tables need. getvexor replaced imtheo as the
+            // bootstrap mirror on 2026-12-09; a dump from our own dumper is
+            // preferred whenever one exists for the build (see scripts/auto.ps1).
             target = kind == "struct"
-                ? $"https://offsets.imtheo.lol/{buildVersion}/offsets.json"
-                : $"https://offsets.imtheo.lol/{buildVersion}/fflags.json";
+                ? $"https://getvexor.fyi/{buildVersion}/offsets.json"
+                : $"https://getvexor.fyi/{buildVersion}/fflags.json";
             Console.WriteLine($"no dump given — reading {target}");
         }
 

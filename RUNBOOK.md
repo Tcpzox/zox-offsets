@@ -18,7 +18,19 @@ That is the whole setup. From then on `.github/workflows/offsets.yml` runs every
 two hours: new build detected → tables published → commit pushed by the bot. You
 do not push anything by hand, and you do not need to watch it.
 
-## A new build is out and you want it now
+## A new build is out and you want OUR numbers
+
+```powershell
+# Roblox open, joined the dumper game, camera not moved
+cd "D:\…\zox offsets"
+pwsh scripts/dump.ps1 -Publish
+```
+
+That dumps with `dumper/RbxDumperV2`, copies the output to `dumps/<build>/`,
+validates it, writes `FFlags.json` + `struct/<build>.json` + `latest.json` and
+pushes. No mirror is read.
+
+## A new build is out and you want it now (mirror bootstrap)
 
 ```powershell
 cd "D:\…\zox offsets"

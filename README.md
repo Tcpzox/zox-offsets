@@ -7,9 +7,33 @@ read/write layer.
 - `FFlags.json` — flag name → address (RVAs, quoted hex)
 - `struct/version-<build>.json` — engine struct offsets for one build
 - `latest.json` — which build is published, and the sha256 of every file
+- `dumper/RbxDumperV2` — theo's own dumper, vendored (GPLv3), so the numbers can
+  come from us instead of a mirror
+- `dumps/<build>/` — raw dumper output, read by `ingest --from-dump`
 
 Zox reads these directly. `settings.json` → offset source `zox` uses this repo
 only; the default `all` merges it with the community mirrors.
+
+## Dumping our own numbers (no provider)
+
+`dumper/RbxDumperV2` is theo's dumper (offsets.imtheo.lol/docs/dumper), vendored
+with `config.json` filled in. It runs against a live client, so this half happens
+on a PC, not in Actions.
+
+```powershell
+# once: build it (CMake + MSVC), or extract theo's release.zip here
+cd dumper/RbxDumperV2
+cmake -B cmake-build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build cmake-build-release --config Release
+
+# every Roblox update: join the dumper game, then
+cd ../..
+pwsh scripts/dump.ps1 -Publish      # dump -> dumps/<build>/ -> ingest -> push
+```
+
+`scripts/auto.ps1` prefers `dumps/<live build>/` and only falls back to the
+upstream mirror when no own dump exists for that build. The log line says which
+one it used, so a mirror table can never be mistaken for ours.
 
 ## How it updates itself
 
@@ -18,8 +42,9 @@ only; the default `all` merges it with the community mirrors.
 1. `deploy` asks Roblox's public deployment API which Windows build is live.
 2. `ingest --kind all --only-new` compares that to `latest.json`. Same build →
    exit, nothing written, nothing committed.
-3. Otherwise it reads the upstream dump for **that** build, validates it, and
-   writes the three files above.
+3. Otherwise it reads **that** build's dump — our own `dumps/<build>/` when the
+   PC published one, else the upstream mirror as a bootstrap — validates it, and
+   writes the files above.
 4. The workflow commits only when the files changed.
 
 Exit code `3` means "upstream has no dump for this build yet" — normal for a few

@@ -9,3 +9,6 @@ FFlags.verified.json
 # Build output of the publisher tool.
 tools/**/bin/
 tools/**/obj/
+
+# Our own dumper output (scripts/dump.ps1); the published files live in FFlags.json + struct/.
+/dumps/
