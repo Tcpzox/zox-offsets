@@ -21,10 +21,14 @@ do not push anything by hand, and you do not need to watch it.
 ## A new build is out and you want OUR numbers
 
 ```powershell
-# Roblox open, joined the dumper game, camera not moved
+# Roblox open, joined a game, character standing still, camera not moved
 cd "D:\…\zox offsets"
-pwsh scripts/dump.ps1 -Publish
+pwsh scripts/update-offsets.ps1
 ```
+
+That one script asks Windows for administrator, dumps, refuses a dump that is
+not for the LIVE build, publishes, commits and pushes. `-DryRun` only checks the
+setup. `scripts/dump.ps1` and `scripts/auto.ps1` are the two halves it calls.
 
 Two conditions, both from theo's dumper guide:
 
