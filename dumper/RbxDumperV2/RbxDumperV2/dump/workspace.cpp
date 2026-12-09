@@ -24,6 +24,11 @@ void Dump::Workspace() {
 
 		if (found) break;
 		pointer2Offset++;
+
+		if (pointer2Offset >= 0x1000) {
+			Logger::Log(Logger::Level::Warning, "No World pointer in Workspace - gravity skipped. Rejoin the game and dump again.");
+			break;
+		}
 	}
 
 	Globals::offsets.add("World", "Workspace", pointer2Offset, "unsigned __int64");

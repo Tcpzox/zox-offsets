@@ -103,7 +103,9 @@ foundname:
     uintptr_t classDescriptorOffset = 0;
     uintptr_t classNameOffset = 0x8;
 
-    while (true) {
+    // Bounded on purpose: an unbounded walk hangs for ever when the client is sitting
+    // in the menu (no DataModel to read) instead of failing with a message.
+    while (classDescriptorOffset < 0x100) {
         string className = Mem::ReadString(Mem::Read<uintptr_t>(Mem::Read<uintptr_t>(Globals::dataModel + classDescriptorOffset) + classNameOffset));
         if (className == "DataModel") {
             break;
@@ -112,11 +114,16 @@ foundname:
         classDescriptorOffset++;
     }
 
+    if (classDescriptorOffset >= 0x100) {
+        Logger::Log(Logger::Level::Warning, "No ClassDescriptor - the client is not in a game. Rejoin and dump again.");
+        classDescriptorOffset = 0;
+    }
+
     Globals::offsets.add("ClassDescriptor", "Instance", classDescriptorOffset, "unsigned __int64");
     Globals::offsets.add("ClassName", "Instance", classNameOffset, "string");
 
     uintptr_t baseClassOffset = 0x150;
-    while (true) {
+    while (baseClassOffset < 0x1000) {
         uintptr_t classDescriptor = Mem::Read<uintptr_t>(workspace + classDescriptorOffset);
         uintptr_t baseClass = Mem::Read<uintptr_t>(classDescriptor + baseClassOffset);
         string baseClassName = Mem::ReadString(Mem::Read<uintptr_t>(baseClass + classNameOffset));
@@ -125,6 +132,11 @@ foundname:
             break;
         }
         baseClassOffset++;
+    }
+
+    if (baseClassOffset >= 0x1000) {
+        Logger::Log(Logger::Level::Warning, "No ClassBase - the client is not in a game. Rejoin and dump again.");
+        baseClassOffset = 0;
     }
     Globals::offsets.add("ClassBase", "Instance", baseClassOffset, "unsigned __int64");
 

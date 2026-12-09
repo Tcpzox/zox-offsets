@@ -528,6 +528,14 @@ void Dump::Players() {
 		}
 
 		pingOffset++;
+
+		// A ping of 30-60 ms is one game's value. Do not hang on a client that has
+		// none, or on the menu where there is no Stats object at all.
+		if (pingOffset >= 0x400) {
+			Logger::Log(Logger::Level::Warning, "No StatsItem::Value in range - skipped.");
+			pingOffset = 0;
+			break;
+		}
 	}
 	Globals::offsets.add("Value", "StatsItem", pingOffset, "double");
 

@@ -74,6 +74,12 @@ void Dump::Parts() {
         }
 
         rotationOffset++;
+
+        if (rotationOffset >= 0x1000) {
+            Logger::Log(Logger::Level::Warning, "No Primitive::Rotation - skipped.");
+            rotationOffset = 0;
+            break;
+        }
     }
     Globals::offsets.add("Rotation", "Primitive", rotationOffset, "Matrix3x3");
 
@@ -107,6 +113,12 @@ void Dump::Parts() {
         }
 
         flagsOffset++;
+
+        if (flagsOffset >= 0x1000) {
+            Logger::Log(Logger::Level::Warning, "No Primitive::Flags - skipped.");
+            flagsOffset = 0;
+            break;
+        }
     }
     Globals::offsets.add("Flags", "Primitive", flagsOffset, "BYTE");
 
