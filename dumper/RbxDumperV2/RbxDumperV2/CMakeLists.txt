@@ -81,3 +81,9 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE
         Zydis
 )
+
+# Portability patch (zox): MSVC pulls UnDecorateSymbolName in through its default
+# libraries; MinGW needs dbghelp named explicitly, or rtti.cpp fails to link.
+if(MINGW)
+    target_link_libraries(${PROJECT_NAME} PRIVATE dbghelp)
+endif()

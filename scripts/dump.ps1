@@ -37,11 +37,11 @@ $exe = @(
 
 if (-not $exe) {
     throw @"
-RbxDumperV2.exe was not found. Build it once:
-  cd dumper/RbxDumperV2
-  cmake -B cmake-build-release -DCMAKE_BUILD_TYPE=Release
-  cmake --build cmake-build-release --config Release
-(or extract theo's release.zip into dumper/RbxDumperV2)
+RbxDumperV2.exe was not found. Build it once (see the README's
+"Build without Visual Studio" section):
+  cmake -S dumper/RbxDumperV2 -B <build dir> -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build <build dir> --target RbxDumperV2
+Then copy RbxDumperV2.exe and the three MinGW DLLs into dumper/RbxDumperV2.
 "@
 }
 

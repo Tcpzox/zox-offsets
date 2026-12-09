@@ -26,6 +26,16 @@ cd "D:\…\zox offsets"
 pwsh scripts/dump.ps1 -Publish
 ```
 
+Two conditions, both from theo's dumper guide:
+
+- The client must be on the **LIVE** channel. Offsets are only dumped for LIVE,
+  and some users get other builds at random. If your build does not match the
+  one `deploy` prints, the dump is for a different client. Put Roblox on the
+  production channel (for example with Fishstrap: Configure Settings →
+  Deployment → Channel `production`, automatic change `Never`).
+- Do not move the camera after you join the dumper game. If you did, rejoin
+  before you run the dumper.
+
 That dumps with `dumper/RbxDumperV2`, copies the output to `dumps/<build>/`,
 validates it, writes `FFlags.json` + `struct/<build>.json` + `latest.json` and
 pushes. No mirror is read.
@@ -58,6 +68,17 @@ Hourly, unattended:
 schtasks /create /tn "Zox offsets" /sc hourly /tr "pwsh -File <full path>\scripts\auto.ps1"
 schtasks /delete /tn "Zox offsets" /f     # remove it
 ```
+
+## A feature is dead right after a Roblox update
+
+Offsets are not tied to a Zox version. Zox fetches the LIVE build's table each
+start, and it keeps using an older table (with a warning in the log) when no
+fresh one exists yet. If features are still dead:
+
+1. Read the log line `cheat offsets: … from …` and the build it names.
+2. Compare it to `deploy`. A different build usually means the client is not on
+   the LIVE channel, not that Zox is old.
+3. Run `ingest --kind all --out .` once the upstream dump for that build exists.
 
 ## Checking what is live, without opening anything
 

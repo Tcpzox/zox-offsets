@@ -12,3 +12,8 @@ tools/**/obj/
 
 # Our own dumper output (scripts/dump.ps1); the published files live in FFlags.json + struct/.
 /dumps/
+
+# Dumper build output and the runtime DLLs next to its exe.
+/dumper/RbxDumperV2/cmake-build-*/
+/dumper/RbxDumperV2/*.exe
+/dumper/RbxDumperV2/*.dll

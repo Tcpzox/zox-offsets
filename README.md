@@ -20,6 +20,13 @@ only; the default `all` merges it with the community mirrors.
 with `config.json` filled in. It runs against a live client, so this half happens
 on a PC, not in Actions.
 
+Two rules from that guide decide whether a dump is usable:
+
+- **LIVE channel only.** Offsets are dumped for the LIVE client. If the client
+  you dump from is on another channel, the numbers are for another build. Check
+  the build printed by `deploy` against the folder the dumper writes.
+- **Do not move the camera after joining the dumper game.** Rejoin before dumping.
+
 ```powershell
 # once: build it (CMake + MSVC), or extract theo's release.zip here
 cd dumper/RbxDumperV2
@@ -30,6 +37,35 @@ cmake --build cmake-build-release --config Release
 cd ../..
 pwsh scripts/dump.ps1 -Publish      # dump -> dumps/<build>/ -> ingest -> push
 ```
+
+### Build without Visual Studio (what this repo used)
+
+No MSVC is needed. MinGW-w64 works after two steps:
+
+1. The `RbxDumperV2/CMakeLists.txt` has a small `if(MINGW)` block that links
+   `dbghelp`, because MinGW does not pull `UnDecorateSymbolName` in by default.
+2. The exe needs `libstdc++-6.dll`, `libgcc_s_seh-1.dll` and
+   `libwinpthread-1.dll` next to it. Copy them from the toolchain's `bin`.
+
+MSYS2 in a user folder (no admin) is enough:
+
+```bash
+# UCRT64 shell of an MSYS2 install
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc \
+    mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+cmake -S dumper/RbxDumperV2 -B /path/to/rbx-build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /path/to/rbx-build --target RbxDumperV2
+```
+
+The build is out of tree, so nothing generated lands in this repository. The exe
+and the three DLLs are gitignored: they are a local tool, not an artifact.
+
+### Windows Defender blocks the prebuilt release
+
+Defender refuses to open theo's `release.zip` ("contains a virus or potentially
+unwanted software") because the dumper reads another process's memory. Build it
+from source instead, which Defender does not block, or add an exclusion for this
+folder.
 
 `scripts/auto.ps1` prefers `dumps/<live build>/` and only falls back to the
 upstream mirror when no own dump exists for that build. The log line says which
@@ -127,7 +163,7 @@ So the number to compare is not "who has more keys" — run `verify` on any tabl
 dotnet run --project tools/ZoxOffsets -c Release -- deploy
 dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind all --out .
 dotnet run --project tools/ZoxOffsets -c Release -- ingest --kind fflags \
-    --url https://offsets.imtheo.lol/version-<build>/fflags.json --no-write
+    --url https://getvexor.fyi/version-<build>/fflags.json --no-write
 dotnet run --project tools/ZoxOffsets -c Release -- probe <RobloxPlayerBeta.exe>
 dotnet run --project tools/ZoxOffsets -c Release -- verify <RobloxPlayerBeta.exe> \
     --table FFlags.json

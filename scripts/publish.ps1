@@ -31,7 +31,7 @@
     Commit locally and stop.
 
 .EXAMPLE
-    pwsh scripts/publish.ps1 -Source https://imtheo.lol/Offsets/FFlags.json
+    pwsh scripts/publish.ps1 -Source https://getvexor.fyi/fflags.json
 
 .EXAMPLE
     pwsh scripts/publish.ps1            # just commit and push what is already built

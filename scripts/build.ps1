@@ -46,7 +46,7 @@
     Output path. Defaults to FFlags.json at the repo root.
 
 .EXAMPLE
-    pwsh scripts/build.ps1 -Source https://imtheo.lol/Offsets/FFlags.json
+    pwsh scripts/build.ps1 -Source https://getvexor.fyi/fflags.json
 
 .EXAMPLE
     pwsh scripts/build.ps1 -Source .\dump.hpp -Version version-2c6fd5e09aaf4cfa -Merge
