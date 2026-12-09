@@ -19,12 +19,7 @@ void Dump::Scripts() {
 		{ lsGuid }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
-		"Hash",
-		"LocalScript",
-		{ localScript },
-		{ lsHash }
-	));
+	Helper::DoShapeStringScan(localScript, "Hash", "LocalScript", Helper::IsHashString);
 
 	uintptr_t localScriptBytecodeOffset = 0;
 	for (int i = 0x100; i < 0x1000; i++) {
@@ -56,12 +51,7 @@ void Dump::Scripts() {
 		{ msGuid }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
-		"Hash",
-		"ModuleScript",
-		{ moduleScript },
-		{ lsHash }
-	));
+	Helper::DoShapeStringScan(moduleScript, "Hash", "ModuleScript", Helper::IsHashString);
 
 	uintptr_t moduleScriptBytecodeOffset = 0;
 	for (int i = 0x100; i < 0x1000; i++) {
@@ -89,12 +79,7 @@ void Dump::Scripts() {
 		{ scriptGuid }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
-		"Hash",
-		"Script",
-		{ script },
-		{ lsHash }
-	));
+	Helper::DoShapeStringScan(script, "Hash", "Script", Helper::IsHashString);
 
 	uintptr_t scriptBytecodeOffset = 0;
 	for (int i = 0x100; i < 0x1000; i++) {

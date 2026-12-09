@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cctype>
+
 template<typename T>
 class BasicScanConfig {
 public:
@@ -55,6 +57,68 @@ public:
 };
 
 namespace Helper {
+	inline bool IsHashString(const string& value)
+	{
+		if (value.size() != 32) return false;
+
+		for (const char c : value) {
+			if (!isxdigit(static_cast<unsigned char>(c))) return false;
+		}
+
+		return true;
+	}
+
+	// Roblox stores the player's locale as a short tag such as en_us. The dump game
+	// sets a chosen value, so a different game reports its own — match the shape of
+	// a locale instead of one game's language.
+	inline bool IsLocaleString(const string& value)
+	{
+		static const string tags[] = {
+			"en_us", "en_gb", "es_es", "es_mx", "pt_br", "pt_pt", "fr_fr", "de_de",
+			"ru_ru", "tr_tr", "pl_pl", "ko_kr", "ja_jp", "zh_cn", "zh_tw", "zh_hk",
+			"it_it", "id_id", "hi_in", "th_th", "vi_vn", "uk_ua", "ar_001", "en_ph",
+			"ro_ro", "nl_nl", "sv_se", "fi_fi", "da_dk", "nb_no", "cs_cz", "hu_hu",
+			"el_gr", "bg_bg", "hr_hr", "sk_sk", "sl_si", "lt_lt", "lv_lv", "et_ee",
+			"ms_my", "bn_bd", "fa_ir"
+		};
+
+		for (const auto& tag : tags) {
+			if (value == tag) return true;
+		}
+
+		return false;
+	}
+
+	// Finds a string field by the shape of its value, for the keys the dump game
+	// used to pin with a fixed value (a script hash, a language). Works in any game.
+	inline RbxDumper::Offset DoShapeStringScan(
+		const uintptr_t object,
+		const string& name,
+		const string& catagory,
+		bool (*predicate)(const string&),
+		const uintptr_t start = 0x0,
+		const uintptr_t end = 0x1000,
+		const uintptr_t step = 0x8)
+	{
+		if (object) {
+			for (uintptr_t i = start; i < end; i += step) {
+				try {
+					const string value = Mem::ReadString(object + i);
+					if (!predicate(value)) continue;
+
+					Globals::offsets.add(name, catagory, i, "string");
+					Logger::Log(Logger::Level::Info, "[shape] " + catagory + "::" + name + " = " + value);
+					return RbxDumper::Offset(name, catagory, i, "string");
+				}
+				catch (...) {}
+			}
+		}
+
+		Logger::Log(Logger::Level::Warning, "No offset found for " + catagory + "::" + name + " (shape scan)");
+		Globals::offsets.add(name, catagory, 0, "string");
+		return RbxDumper::Offset(name, catagory, 0, "string");
+	}
+
 	inline string NormalizeTypeName(const string& input)
 	{
 		string result = input;

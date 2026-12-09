@@ -156,12 +156,18 @@ void Dump::Players() {
 		{ 1015 }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
+	RbxDumper::Offset localeId = Helper::DoBasicScan(BasicScanConfig<string>(
 		"LocaleId",
 		"Player",
 		{ localPlayer },
 		{ DumperConfig::localeId }
 	));
+
+	// The dump game sets a chosen language. Any other game reports the player's own,
+	// so fall back to the shape of a locale tag instead of the configured value.
+	if (localeId.value == 0) {
+		Helper::DoShapeStringScan(localPlayer, "LocaleId", "Player", Helper::IsLocaleString);
+	}
 
 	uintptr_t accountAgeFolder = Roblox::FindFirstChild(workspace, "AccountAge");
 	uintptr_t accountAgePart = Roblox::GetChildren(accountAgeFolder)[0];
