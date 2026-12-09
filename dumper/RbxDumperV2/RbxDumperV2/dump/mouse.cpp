@@ -22,11 +22,15 @@ void dumpMouse()
 	uintptr_t mouseService = Roblox::FindFirstChild(Globals::dataModel, "MouseService");
 
 	uintptr_t folder = Roblox::FindFirstChild(workspace, "MousePosition");
-	uintptr_t part = Roblox::GetChildren(folder)[0];
+	uintptr_t part = Roblox::GetChild(folder, 0);
 
 	string mousePosString = Roblox::GetName(part);
 	vector<string> parts = splitString(mousePosString, ',');
-	Vector2 mousePos = Vector2(stof(parts[0]), stof(parts[1]));
+	if (parts.size() < 2) {
+		Logger::Log(Logger::Level::Warning, "No MousePosition part - the game does not publish the mouse. Mouse offsets skipped.");
+		return;
+	}
+	Vector2 mousePos = Vector2(static_cast<float>(Helper::SafeStod(parts[0])), static_cast<float>(Helper::SafeStod(parts[1])));
 
 	if (mousePos.x < 100 || mousePos.y < 100)
 	{
@@ -65,7 +69,7 @@ void Dump::Mouse() {
 
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetChild(players, 0);
 
 	uintptr_t playerMouseOffset = 0xB00;
 	while (true) {

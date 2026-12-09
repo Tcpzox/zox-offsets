@@ -33,7 +33,7 @@ void Dump::DataModel() {
 
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 	uintptr_t jobIdFolder = Roblox::FindFirstChild(workspace, "GetAJob");
-	string jobId = Roblox::GetName(Roblox::GetChildren(jobIdFolder)[0]);
+	string jobId = Roblox::GetName(Roblox::GetChild(jobIdFolder, 0));
 
 	Helper::DoBasicScan(BasicScanConfig<string>(
 		"JobId",
@@ -60,8 +60,8 @@ void Dump::DataModel() {
 	));
 
 	uintptr_t folder = Roblox::FindFirstChild(workspace, "PlaceVersion");
-	uintptr_t part = Roblox::GetChildren(folder)[0];
-	int expectedVersion = stoi(Roblox::GetName(part));
+	uintptr_t part = Roblox::GetChild(folder, 0);
+	int expectedVersion = Helper::SafeStoi(Roblox::GetName(part));
 
 	Helper::DoBasicScan(BasicScanConfig<int>(
 		"PlaceVersion",
@@ -87,6 +87,12 @@ void Dump::DataModel() {
 
 		if (heartbeatFpsOffset != 0) break;
 		heartbeatJobOffset++;
+
+		if (heartbeatJobOffset >= 0x1000) {
+			Logger::Log(Logger::Level::Warning, "No RunService::HeartbeatTask - skipped.");
+			heartbeatJobOffset = 0;
+			break;
+		}
 	}
 
 	Globals::offsets.add("HeartbeatTask", "RunService", heartbeatJobOffset, "unsigned __int64");

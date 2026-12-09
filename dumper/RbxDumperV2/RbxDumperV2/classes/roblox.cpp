@@ -18,6 +18,12 @@ namespace Roblox {
 		return vec;
 	}
 
+	uintptr_t GetChild(uintptr_t instance, size_t index)
+	{
+		const vector<uintptr_t> children = GetChildren(instance);
+		return index < children.size() ? children[index] : 0;
+	}
+
 	string GetName(uintptr_t instance)
 	{
 		uintptr_t nameBaseOff = Globals::offsets.get("NameContainer", "Instance").value;

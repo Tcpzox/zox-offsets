@@ -81,23 +81,37 @@ static void init() {
     Logger::Log(Logger::Level::Success, "Init success!");
 }
 
-static void dumpAllOffsets() {
-    Dump::StaticDump();
-	Dump::General();
-    Dump::DataModel();
-	Dump::Workspace();
-    Dump::Players();
-    Dump::Camera();
-    Dump::Parts();
-    Dump::Mouse();
-    Dump::UI();
-    Dump::Lighting();
-    Dump::Interactables();
-	Dump::Animation();
-    Dump::Scripts();
-    Dump::MeshContentProvider();
+// One bad section must not end the dump: the client is a real game, not the one
+// this dumper was written against, so a step can throw on a value it expected.
+static void runStep(const char* name, void (*step)()) {
+    try {
+        step();
+    }
+    catch (const exception& e) {
+        Logger::Log(Logger::Level::Warning, string("Step ") + name + " failed: " + e.what());
+    }
+    catch (...) {
+        Logger::Log(Logger::Level::Warning, string("Step ") + name + " failed: unknown error");
+    }
+}
 
-    Dump::FFlags();
+static void dumpAllOffsets() {
+    runStep("StaticDump", Dump::StaticDump);
+    runStep("General", Dump::General);
+    runStep("DataModel", Dump::DataModel);
+    runStep("Workspace", Dump::Workspace);
+    runStep("Players", Dump::Players);
+    runStep("Camera", Dump::Camera);
+    runStep("Parts", Dump::Parts);
+    runStep("Mouse", Dump::Mouse);
+    runStep("UI", Dump::UI);
+    runStep("Lighting", Dump::Lighting);
+    runStep("Interactables", Dump::Interactables);
+    runStep("Animation", Dump::Animation);
+    runStep("Scripts", Dump::Scripts);
+    runStep("MeshContentProvider", Dump::MeshContentProvider);
+
+    runStep("FFlags", Dump::FFlags);
 }
 
 int main(const int argc, char* argv[])

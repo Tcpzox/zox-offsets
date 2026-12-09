@@ -127,7 +127,7 @@ void Dump::Parts() {
     Globals::offsets.add("CanTouch", "PrimitiveFlags", 0x10);
     Globals::offsets.add("CanQuery", "PrimitiveFlags", 0x20);
 
-    uintptr_t localPlayer = Roblox::GetChildren(Roblox::FindFirstChild(Globals::dataModel, "Players"))[0];
+    uintptr_t localPlayer = Roblox::GetChild(Roblox::FindFirstChild(Globals::dataModel, "Players"), 0);
     uintptr_t character = Roblox::FindFirstChild(workspace, Roblox::GetName(localPlayer));
     uintptr_t humanoidRootPart = Roblox::FindFirstChild(character, "HumanoidRootPart");
     uintptr_t humanoidRootPartPrim = Mem::Read<uintptr_t>(humanoidRootPart + primitiveOffset);
@@ -238,7 +238,7 @@ void Dump::Parts() {
     ));
 
     uintptr_t model = Roblox::FindFirstChild(workspace, "Model");
-    uintptr_t part0 = Roblox::GetChildren(model)[0];
+    uintptr_t part0 = Roblox::GetChild(model, 0);
 
     Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
         "PrimaryPart",

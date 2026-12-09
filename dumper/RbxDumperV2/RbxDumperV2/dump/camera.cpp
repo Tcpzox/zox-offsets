@@ -147,7 +147,7 @@ void Dump::Camera() {
 	}
 
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetChild(players, 0);
 	uintptr_t character = Roblox::FindFirstChild(workspace, Roblox::GetName(localPlayer));
 	uintptr_t humanoid = Roblox::FindFirstChild(character, "Humanoid");
 

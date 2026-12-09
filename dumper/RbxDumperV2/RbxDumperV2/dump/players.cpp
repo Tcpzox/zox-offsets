@@ -77,7 +77,7 @@ namespace Structs
 
 void Dump::Players() {
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetChild(players, 0);
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"LocalPlayer",
@@ -89,17 +89,30 @@ void Dump::Players() {
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 
     uintptr_t userIdFolder = Roblox::FindFirstChild(workspace, "UserID");
-	uintptr_t userId = std::stoull(Roblox::GetName(Roblox::GetChildren(userIdFolder)[0]));
+	uintptr_t userId = 0;
 
-	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
-		"UserId",
-		"Player",
-		{ localPlayer },
-		{ userId }
-	));
+	try {
+		userId = std::stoull(Roblox::GetName(Roblox::GetChild(userIdFolder, 0)));
+	}
+	catch (...) {
+		userId = 0;
+	}
+
+	// Without a real user id the scan would look for 0x0 and match god knows what.
+	if (userId) {
+		Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
+			"UserId",
+			"Player",
+			{ localPlayer },
+			{ userId }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "No Player::UserId in this game - skipped.");
+	}
 
 	uintptr_t displayNameFolder = Roblox::FindFirstChild(workspace, "DisplayName");
-	std::string displayName = Roblox::GetName(Roblox::GetChildren(displayNameFolder)[0]);
+	std::string displayName = Roblox::GetName(Roblox::GetChild(displayNameFolder, 0));
 
 	Helper::DoBasicScan(BasicScanConfig<string>(
 		"DisplayName",
@@ -170,8 +183,8 @@ void Dump::Players() {
 	}
 
 	uintptr_t accountAgeFolder = Roblox::FindFirstChild(workspace, "AccountAge");
-	uintptr_t accountAgePart = Roblox::GetChildren(accountAgeFolder)[0];
-	int accountAge = stoi(Roblox::GetName(accountAgePart));
+	uintptr_t accountAgePart = Roblox::GetChild(accountAgeFolder, 0);
+	int accountAge = Helper::SafeStoi(Roblox::GetName(accountAgePart));
 
 	Helper::DoBasicScan(BasicScanConfig<int>(
 		"AccountAge",
@@ -505,9 +518,11 @@ void Dump::Players() {
 		{ 2.992f }
 	));
 
-	uintptr_t mouseHit = Roblox::GetChildren(Roblox::FindFirstChild(workspace, "MouseHit"))[0];
+	uintptr_t mouseHit = Roblox::GetChild(Roblox::FindFirstChild(workspace, "MouseHit"), 0);
 	vector<string> parts = splitString2(Roblox::GetName(mouseHit), ',');
-	Vector3 mouseHitPos = Vector3(stof(parts[0]), stof(parts[1]), stof(parts[2]));
+	Vector3 mouseHitPos = parts.size() >= 3
+		? Vector3(static_cast<float>(Helper::SafeStod(parts[0])), static_cast<float>(Helper::SafeStod(parts[1])), static_cast<float>(Helper::SafeStod(parts[2])))
+		: Vector3();
 
 	Helper::DoBasicScan(BasicScanConfig<Vector3>(
 		"TargetPoint",

@@ -59,9 +59,9 @@ void Dump::Workspace() {
 	));
 
 	uintptr_t gameTimeFolder = Roblox::FindFirstChild(workspace, "GameTime");
-	uintptr_t part = Roblox::GetChildren(gameTimeFolder)[0];
+	uintptr_t part = Roblox::GetChild(gameTimeFolder, 0);
 
-	double realGameTime = stod(Roblox::GetName(part));
+	double realGameTime = Helper::SafeStod(Roblox::GetName(part));
 	Helper::DoBasicScan(BasicScanConfig<double>(
 		"DistributedGameTime",
 		"Workspace",
@@ -102,8 +102,8 @@ void Dump::Workspace() {
 	));
 
 	uintptr_t primCountFolder = Roblox::FindFirstChild(workspace, "PrimCount");
-	uintptr_t part2 = Roblox::GetChildren(primCountFolder)[0];
-	int primCount = stoi(Roblox::GetName(part2));
+	uintptr_t part2 = Roblox::GetChild(primCountFolder, 0);
+	int primCount = Helper::SafeStoi(Roblox::GetName(part2));
 
 	uintptr_t primitivesPointer1Offset = 0x300;
 	uintptr_t primitivesPointer2Offset = 0;
@@ -150,8 +150,8 @@ void Dump::Workspace() {
 	Globals::offsets.add("Primitives", "World", primitivesPointer2Offset);
 
 	uintptr_t allPrimCountFolder = Roblox::FindFirstChild(workspace, "AllPrimCount");
-	uintptr_t part3 = Roblox::GetChildren(allPrimCountFolder)[0];
-	int allPrimCount = stoi(Roblox::GetName(part3));
+	uintptr_t part3 = Roblox::GetChild(allPrimCountFolder, 0);
+	int allPrimCount = Helper::SafeStoi(Roblox::GetName(part3));
 
 	Helper::DoBasicScan(BasicScanConfig<int>(
 		"PrimitiveCount",

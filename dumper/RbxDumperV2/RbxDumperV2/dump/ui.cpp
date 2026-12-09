@@ -10,7 +10,7 @@ static Vector2 scaleFromBaseResolution(const Vector2& value, const Vector2& base
 
 void Dump::UI() {
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetChild(players, 0);
 	uintptr_t playerGui = Roblox::FindFirstChild(localPlayer, "PlayerGui");
 
 	uintptr_t freecam = Roblox::FindFirstChild(playerGui, "Freecam");

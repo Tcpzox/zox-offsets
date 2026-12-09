@@ -57,6 +57,19 @@ public:
 };
 
 namespace Helper {
+	// The dump game names some parts after numbers ("52", "12.5"), and the scans
+	// read those names with stoi/stod. Another game has no such part, the name is
+	// then not a number, and the throw used to end the whole dump.
+	inline int SafeStoi(const string& value, const int fallback = 0)
+	{
+		try { return std::stoi(value); } catch (...) { return fallback; }
+	}
+
+	inline double SafeStod(const string& value, const double fallback = 0.0)
+	{
+		try { return std::stod(value); } catch (...) { return fallback; }
+	}
+
 	inline bool IsHashString(const string& value)
 	{
 		if (value.size() != 32) return false;
