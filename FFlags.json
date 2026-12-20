@@ -1,15 +1,15 @@
 {
   "metadata": {
     "client_version": "version-c1f9d027352b4852",
-    "generated_at": "2026-12-19T05:19:04Z",
-    "dumped_at": "2026-12-19T05:19:04Z",
+    "generated_at": "2026-12-20T11:19:29Z",
+    "dumped_at": "2026-12-20T11:19:29Z",
     "count": 15537,
     "kind": "fflags",
     "generator": "zox-offsets 1.0.0",
     "sources": [
       {
-        "name": "getvexor.fyi",
-        "url": "https://getvexor.fyi/version-c1f9d027352b4852/fflags.json",
+        "name": "FFlags.json",
+        "url": "dumps/version-c1f9d027352b4852\\FFlags.json",
         "entries": 15537,
         "matched": 0,
         "kind": "fflags"
