@@ -6,36 +6,6 @@
     "count": 7964,
     "kind": "struct",
     "generator": "zox-offsets 1.0.0",
-    "sources": [
-      {
-        "name": "Offsets.json",
-        "url": "dumps/version-c1f9d027352b4852\\Offsets.json",
-        "entries": 394,
-        "matched": 0,
-        "kind": "struct"
-      },
-      {
-        "name": "verifiedoffsets.hpp",
-        "url": "D:\\#MSI_BACKUP_FOLDER_31-11-2023\\##Work\\#desktop\\Misc\\coding for fun\\roblox\\zox\\zox offsets\\reference\\stronggato dump\\verifiedoffsets.hpp",
-        "entries": 7628,
-        "matched": 7451,
-        "kind": "struct-extra"
-      },
-      {
-        "name": "Offsets-c1f9d027352b4852.hpp",
-        "url": "D:\\#MSI_BACKUP_FOLDER_31-11-2023\\##Work\\#desktop\\Misc\\coding for fun\\roblox\\zox\\zox offsets\\reference\\omega\\Offsets-c1f9d027352b4852.hpp",
-        "entries": 148,
-        "matched": 146,
-        "kind": "struct-extra"
-      },
-      {
-        "name": "offsets.hpp",
-        "url": "D:\\#MSI_BACKUP_FOLDER_31-11-2023\\##Work\\#desktop\\Misc\\coding for fun\\roblox\\zox\\zox offsets\\reference\\stronggato dump\\offsets.hpp",
-        "entries": 7631,
-        "matched": 1,
-        "kind": "struct-extra"
-      }
-    ]
   },
   "offsets": {
     "Accessory.Archivable": "0x94",
